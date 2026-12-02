@@ -1,4 +1,4 @@
-package com.exammanagement.exam_management_system;
+package com.exammanagement;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
