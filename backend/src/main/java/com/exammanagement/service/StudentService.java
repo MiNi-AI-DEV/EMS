@@ -9,6 +9,8 @@ import com.exammanagement.repository.StudentRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.UUID;
 
@@ -17,14 +19,17 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StudentJsonService studentJsonService;
 
     // Constructor injection
     public StudentService(
             StudentRepository studentRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            StudentJsonService studentJsonService) {
 
         this.studentRepository = studentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.studentJsonService = studentJsonService;
     }
 
     // Student Registration
@@ -71,7 +76,27 @@ public class StudentService {
         // Step 5: Save student in MySQL
         studentRepository.save(student);
 
-        // Step 6: Return registration response
+        // Step 6: Export JSON only after MySQL transaction commits
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCommit() {
+
+                        try {
+                            studentJsonService.exportStudentsToJson();
+
+                        } catch (RuntimeException e) {
+
+                            System.err.println(
+                                    "JSON export failed: " + e.getMessage()
+                            );
+                        }
+                    }
+                }
+        );
+
+        // Step 7: Return registration response
         return new StudentRegistrationResponse(
                 registrationId,
                 "Student registered successfully"
