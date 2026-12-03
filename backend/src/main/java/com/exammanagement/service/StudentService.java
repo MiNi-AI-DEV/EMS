@@ -37,13 +37,11 @@ public class StudentService {
     public StudentRegistrationResponse registerStudent(
             StudentRegistrationRequest request) {
 
-        // Step 1: Check password confirmation
         if (!request.password().equals(request.confirmPassword())) {
             throw new IllegalArgumentException(
                     "Password and Confirm Password do not match");
         }
 
-        // Step 2: Generate unique Registration ID
         String registrationId;
 
         do {
@@ -56,11 +54,9 @@ public class StudentService {
 
         } while (studentRepository.existsByRegistrationId(registrationId));
 
-        // Step 3: Encrypt password using BCrypt
         String encodedPassword =
                 passwordEncoder.encode(request.password());
 
-        // Step 4: Create Student object
         Student student = new Student(
                 registrationId,
                 request.name(),
@@ -73,10 +69,8 @@ public class StudentService {
                 encodedPassword
         );
 
-        // Step 5: Save student in MySQL
         studentRepository.save(student);
 
-        // Step 6: Export JSON only after MySQL transaction commits
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
 
@@ -96,10 +90,53 @@ public class StudentService {
                 }
         );
 
-        // Step 7: Return registration response
         return new StudentRegistrationResponse(
                 registrationId,
                 "Student registered successfully"
         );
     }
+
+
+    // Student Login
+    public StudentLoginResponse loginStudent(
+            String registrationId,
+            String password) {
+
+        // Find student using Registration ID
+        Student student = studentRepository
+                .findByRegistrationId(registrationId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Invalid Registration ID or Password"
+                        )
+                );
+
+        // Verify password using BCrypt
+        boolean passwordMatches = passwordEncoder.matches(
+                password,
+                student.getPasswordHash()
+        );
+
+        if (!passwordMatches) {
+            throw new IllegalArgumentException(
+                    "Invalid Registration ID or Password"
+            );
+        }
+
+        // Return safe student details
+        return new StudentLoginResponse(
+                student.getRegistrationId(),
+                student.getName(),
+                "Login successful"
+        );
+    }
+
+
+    // Login Response
+    public record StudentLoginResponse(
+            String registrationId,
+            String name,
+            String message
+    ) {}
+
 }

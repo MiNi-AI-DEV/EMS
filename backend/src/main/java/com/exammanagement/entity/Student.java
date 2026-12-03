@@ -47,7 +47,7 @@ public class Student {
     public Student() {
     }
 
-    // Constructor
+    // Parameterized constructor
     public Student(String registrationId, String name,
                    String address, String gender, Integer age,
                    String qualification, BigDecimal percentage,
@@ -106,4 +106,10 @@ public class Student {
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
+
+    // Password hash getter for backend authentication
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
 }

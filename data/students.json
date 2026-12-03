@@ -1,0 +1,12 @@
+[ {
+  "id" : 1,
+  "registrationId" : "STUF6E68BF7",
+  "name" : "Sumana Dey",
+  "address" : "79, Ambagan Colony, Garulia, Shyamanagar, West Bengal-743133",
+  "gender" : "Female",
+  "age" : 35,
+  "qualification" : "Post Graduation",
+  "percentage" : 56,
+  "contactNo" : "7439847906",
+  "createdAt" : [ 2026, 12, 3, 16, 2, 10, 850263300 ]
+} ]
