@@ -30,10 +30,14 @@ public class SecurityConfig {
                 ).permitAll()
 
                 // Allow student registration
-                .requestMatchers(
-                    HttpMethod.POST,
+                .requestMatchers
+                (
+                     HttpMethod.POST,
                     "/api/auth/register",
-                    "/api/auth/login"
+                    "/api/auth/login",
+                    "/api/auth/forgot-password/request-otp",
+                    "/api/auth/forgot-password/verify-otp",
+                    "/api/auth/forgot-password/reset"
                 ).permitAll()
 
                 // Allow error page

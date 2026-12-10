@@ -111,5 +111,9 @@ public class Student {
     public String getPasswordHash() {
         return passwordHash;
     }
+    public void setPasswordHash(String passwordHash) 
+    {
+    this.passwordHash = passwordHash;
+    }
 
 }
