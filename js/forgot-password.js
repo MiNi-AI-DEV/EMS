@@ -5,17 +5,47 @@ const API_URL = "http://localhost:8080/api/auth";
 const forgotPasswordForm = document.getElementById("forgotPasswordForm");
 const resetPasswordForm = document.getElementById("resetPasswordForm");
 const message = document.getElementById("message");
+const resendOtpBtn = document.getElementById("resendOtpBtn");
+const resendMessage = document.getElementById("resendMessage");
 
-// Store Registration ID for the reset process
+// Store student details
 let currentRegistrationId = "";
+let currentContactNo = "";
 
-// Display messages
+// Display main messages
 function showMessage(text, success = false) {
     message.textContent = text;
     message.style.color = success ? "green" : "red";
 }
 
 // Generate OTP
+async function requestOTP() {
+
+    const response = await fetch(
+        `${API_URL}/forgot-password/request-otp`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                registrationId: currentRegistrationId,
+                contactNo: currentContactNo
+            })
+        }
+    );
+
+    const result = await response.text();
+
+    if (!response.ok) {
+        throw new Error(result || "Unable to generate OTP.");
+    }
+
+    return result;
+}
+
+
+// First OTP Request
 forgotPasswordForm.addEventListener("submit", async function (event) {
 
     event.preventDefault();
@@ -23,46 +53,59 @@ forgotPasswordForm.addEventListener("submit", async function (event) {
     currentRegistrationId =
         document.getElementById("registrationId").value.trim();
 
-    const contactNo =
+    currentContactNo =
         document.getElementById("contactNo").value.trim();
 
     try {
 
-        const response = await fetch(
-            `${API_URL}/forgot-password/request-otp`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    registrationId: currentRegistrationId,
-                    contactNo: contactNo
-                })
-            }
-        );
-
-        const result = await response.text();
-
-        if (!response.ok) {
-            throw new Error(result || "Unable to generate OTP.");
-        }
+        await requestOTP();
 
         showMessage(
             "OTP generated successfully. Check the backend console.",
             true
         );
 
-        // Display OTP and password reset form
         resetPasswordForm.style.display = "block";
 
-        // Prevent changing the Registration ID during reset
         document.getElementById("registrationId").readOnly = true;
         document.getElementById("contactNo").readOnly = true;
 
     } catch (error) {
 
         showMessage(error.message);
+
+    }
+
+});
+
+
+// Resend OTP
+resendOtpBtn.addEventListener("click", async function () {
+
+    resendOtpBtn.disabled = true;
+    resendMessage.textContent = "Requesting a new OTP...";
+    resendMessage.style.color = "black";
+
+    try {
+
+        await requestOTP();
+
+        resendMessage.textContent =
+            "New OTP generated successfully. Check the backend console.";
+
+        resendMessage.style.color = "green";
+
+        // Clear the previous OTP field
+        document.getElementById("otp").value = "";
+
+    } catch (error) {
+
+        resendMessage.textContent = error.message;
+        resendMessage.style.color = "red";
+
+    } finally {
+
+        resendOtpBtn.disabled = false;
 
     }
 
@@ -94,7 +137,7 @@ resetPasswordForm.addEventListener("submit", async function (event) {
 
     try {
 
-        // First verify OTP
+        // Verify OTP
         const verifyResponse = await fetch(
             `${API_URL}/forgot-password/verify-otp`,
             {
@@ -115,7 +158,7 @@ resetPasswordForm.addEventListener("submit", async function (event) {
             throw new Error(verifyResult || "OTP verification failed.");
         }
 
-        // Reset password after successful OTP verification
+        // Reset password
         const resetResponse = await fetch(
             `${API_URL}/forgot-password/reset`,
             {
