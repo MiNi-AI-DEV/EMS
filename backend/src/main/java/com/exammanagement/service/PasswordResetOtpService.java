@@ -1,3 +1,4 @@
+
 package com.exammanagement.service;
 
 import com.exammanagement.entity.PasswordResetOtp;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class PasswordResetOtpService {
@@ -24,6 +26,10 @@ public class PasswordResetOtpService {
 
     @Value("${app.otp.expiry-minutes:5}")
     private int otpExpiryMinutes;
+
+    // Rate limit settings
+    private static final int OTP_COOLDOWN_SECONDS = 60;
+    private static final int MAX_OTP_REQUESTS_PER_HOUR = 5;
 
     public PasswordResetOtpService(
             StudentRepository studentRepository,
@@ -49,34 +55,97 @@ public class PasswordResetOtpService {
                         )
                 );
 
-        // Generate a six-digit OTP
+        String studentRegistrationId = student.getRegistrationId();
+
+        LocalDateTime now = LocalDateTime.now();
+
+        // Check the most recent OTP request
+        var latestOtp = otpRepository
+                .findTopByRegistrationIdOrderByCreatedAtDesc(
+                        studentRegistrationId
+                );
+
+        // Enforce 60-second cooldown
+        if (latestOtp.isPresent()) {
+
+            LocalDateTime lastRequestTime =
+                    latestOtp.get().getCreatedAt();
+
+            LocalDateTime nextAllowedTime =
+                    lastRequestTime.plusSeconds(OTP_COOLDOWN_SECONDS);
+
+            if (now.isBefore(nextAllowedTime)) {
+
+                long remainingSeconds =
+                        java.time.Duration.between(
+                                now,
+                                nextAllowedTime
+                        ).getSeconds() + 1;
+
+                throw new IllegalArgumentException(
+                        "Please wait " + remainingSeconds
+                        + " seconds before requesting another OTP."
+                );
+            }
+        }
+
+        // Count OTP requests during the last hour
+        LocalDateTime oneHourAgo = now.minusHours(1);
+
+        long requestCount =
+                otpRepository.countByRegistrationIdAndCreatedAtAfter(
+                        studentRegistrationId,
+                        oneHourAgo
+                );
+
+        // Enforce maximum 5 requests per hour
+        if (requestCount >= MAX_OTP_REQUESTS_PER_HOUR) {
+
+            throw new IllegalArgumentException(
+                    "OTP request limit reached. Please try again after one hour."
+            );
+        }
+
+        // Invalidate previous unused OTPs
+        List<PasswordResetOtp> previousOtps =
+                otpRepository.findByRegistrationIdAndUsedFalse(
+                        studentRegistrationId
+                );
+
+        for (PasswordResetOtp previousOtp : previousOtps) {
+            previousOtp.setUsed(true);
+        }
+
+        otpRepository.saveAll(previousOtps);
+
+        // Generate six-digit OTP
         String otp = String.format(
                 "%06d",
                 secureRandom.nextInt(1_000_000)
         );
 
-        // Hash the OTP before storing it
+        // Hash OTP
         String otpHash = passwordEncoder.encode(otp);
 
-        // Set OTP expiry time
+        // Set expiry time
         LocalDateTime expiryTime =
-                LocalDateTime.now().plusMinutes(otpExpiryMinutes);
+                now.plusMinutes(otpExpiryMinutes);
 
-        // Save OTP in MySQL
+        // Save new OTP
         PasswordResetOtp passwordResetOtp =
                 new PasswordResetOtp(
-                        student.getRegistrationId(),
+                        studentRegistrationId,
                         otpHash,
                         expiryTime
                 );
 
         otpRepository.save(passwordResetOtp);
 
-        // Local development only: display OTP in backend console
+        // Local development only
         System.out.println(
-                "LOCAL TEST OTP for " +
-                student.getRegistrationId() +
-                ": " + otp
+                "LOCAL TEST OTP for "
+                + studentRegistrationId
+                + ": " + otp
         );
 
         return "OTP generated successfully. Check backend console.";
