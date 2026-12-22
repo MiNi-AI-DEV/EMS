@@ -1,13 +1,22 @@
-
 package com.exammanagement.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -23,7 +32,10 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://127.0.0.1:5500")
+                List.of(
+                    "http://127.0.0.1:5500",
+                    "http://localhost:5500"
+                )
         );
 
         configuration.setAllowedMethods(
@@ -31,10 +43,10 @@ public class SecurityConfig {
         );
 
         configuration.setAllowedHeaders(
-                List.of("Content-Type", "Authorization")
+                List.of("Content-Type", "X-CSRF-TOKEN")
         );
 
-        configuration.setAllowCredentials(false);
+        configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
@@ -45,20 +57,63 @@ public class SecurityConfig {
     }
 
     @Bean
+    public AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration)
+            throws Exception {
+
+        return configuration.getAuthenticationManager();
+    }
+
+    @Bean
+    public SecurityContextRepository securityContextRepository() {
+
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http,
+            SecurityContextRepository securityContextRepository)
+            throws Exception {
 
         http
             .cors(Customizer.withDefaults())
-            .csrf(AbstractHttpConfigurer::disable)
+
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(
+                    new HttpSessionCsrfTokenRepository()
+                )
+            )
+
+            .securityContext(context -> context
+                .securityContextRepository(
+                    securityContextRepository
+                )
+                .requireExplicitSave(true)
+            )
+
+            .sessionManagement(session -> session
+                .sessionCreationPolicy(
+                    SessionCreationPolicy.IF_REQUIRED
+                )
+            )
+
             .authorizeHttpRequests(auth -> auth
+
                 .requestMatchers(
                     "/",
                     "/*.html",
                     "/css/**",
                     "/js/**",
-                    "/images/**"
+                    "/images/**",
+                    "/error"
                 ).permitAll()
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/auth/csrf"
+                ).permitAll()
+
                 .requestMatchers(
                     HttpMethod.POST,
                     "/api/auth/register",
@@ -67,10 +122,36 @@ public class SecurityConfig {
                     "/api/auth/forgot-password/verify-otp",
                     "/api/auth/forgot-password/reset"
                 ).permitAll()
-                .requestMatchers("/error").permitAll()
+
+                .requestMatchers(
+                    "/api/student/**"
+                ).hasRole("STUDENT")
+
                 .anyRequest().denyAll()
             )
-            .httpBasic(Customizer.withDefaults());
+
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint(
+                    new HttpStatusEntryPoint(
+                        HttpStatus.UNAUTHORIZED
+                    )
+                )
+            )
+
+            .httpBasic(AbstractHttpConfigurer::disable)
+
+            .formLogin(AbstractHttpConfigurer::disable)
+
+            .logout(logout -> logout
+                .logoutUrl("/api/auth/logout")
+                .invalidateHttpSession(true)
+                .clearAuthentication(true)
+                .deleteCookies("JSESSIONID")
+                .logoutSuccessHandler(
+                    (request, response, authentication) ->
+                        response.setStatus(204)
+                )
+            );
 
         return http.build();
     }
