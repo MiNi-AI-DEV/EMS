@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard - Exam Management System</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body class="dashboard-page">
+
+    <!-- Dashboard Header -->
+
+    <header class="dashboard-header">
+
+        <div class="dashboard-logo">EMS</div>
+
+        <h1>Student Dashboard</h1>
+
+        <button id="logoutBtn" class="logout-btn">
+            Logout
+        </button>
+
+    </header>
+
+    <!-- Main Dashboard -->
+
+    <main class="dashboard-container">
+
+        <!-- Student Information -->
+
+        <section class="student-info">
+
+            <h2>Welcome, <span id="studentName">Loading...</span>!</h2>
+
+            <p>
+                Registration ID:
+                <span id="registrationId">Loading...</span>
+            </p>
+
+            <p id="dashboardMessage"></p>
+
+        </section>
+
+        <!-- Dashboard Cards -->
+
+        <section class="dashboard-cards">
+
+            <div class="dashboard-card">
+
+                <h2>Available Exams</h2>
+
+                <p>View and attend available examinations.</p>
+
+                <button id="examBtn" disabled>
+                    View Exams
+                </button>
+
+            </div>
+
+            <div class="dashboard-card">
+
+                <h2>Exam Results</h2>
+
+                <p>Check your examination results and grades.</p>
+
+                <button id="resultBtn" disabled>
+                    View Results
+                </button>
+
+            </div>
+
+            <div class="dashboard-card">
+
+                <h2>My Profile</h2>
+
+                <p>View your personal and academic information.</p>
+
+                <button id="profileBtn" disabled>
+                    View Profile
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+
+    <footer class="dashboard-footer">
+
+        <p>Exam Management System | Student Portal</p>
+
+    </footer>
+
+    <script src="js/student-dashboard.js"></script>
+
+</body>
+</html>
