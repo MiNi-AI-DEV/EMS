@@ -55,3 +55,65 @@ async function loadDashboard() {
 // Load dashboard when the page opens
 
 document.addEventListener("DOMContentLoaded", loadDashboard);
+
+// =====================================
+// STUDENT LOGOUT
+// =====================================
+
+async function logoutStudent() {
+
+    try {
+
+        // Get CSRF token
+
+        const csrfResponse = await fetch(
+            "http://127.0.0.1:8080/api/auth/csrf",
+            {
+                method: "GET",
+                credentials: "include"
+            }
+        );
+
+        if (!csrfResponse.ok) {
+            throw new Error("Unable to obtain security token.");
+        }
+
+        const csrf = await csrfResponse.json();
+
+        // Send logout request
+
+        const logoutResponse = await fetch(
+            "http://127.0.0.1:8080/api/auth/logout",
+            {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    [csrf.headerName]: csrf.token
+                }
+            }
+        );
+
+        if (!logoutResponse.ok) {
+            throw new Error("Logout failed. Please try again.");
+        }
+
+        alert("You have logged out successfully!");
+
+        window.location.replace("student-login.html");
+
+    } catch (error) {
+
+        console.error("Logout Error:", error);
+
+        alert(error.message);
+
+    }
+}
+
+
+// Attach logout button event
+
+document.getElementById("logoutBtn").addEventListener(
+    "click",
+    logoutStudent
+);

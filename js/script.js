@@ -123,15 +123,16 @@ async function handleLogin(event, userType) {
             const result = await response.json();
 
             alert(
-                "Login Successful!\n\n" +
-                "Student Name: " + result.name + "\n" +
-                "Registration ID: " + result.registrationId
+             "Login Successful!\n\n" +
+            "Student Name: " + result.name + "\n" +
+            "Registration ID: " + result.registrationId
             );
 
-            // Dashboard redirection will be added
-            // after the protected student API is implemented.
+            // Redirect to Student Dashboard
 
-        } catch (error) {
+            window.location.replace("student-dashboard.html");
+
+            } catch (error) {
 
             console.error("Login Error:", error);
 
